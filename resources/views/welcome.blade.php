@@ -17,7 +17,10 @@
     <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="{{ asset('css/akuaba.css') }}?v=79">
 </head>
-<body>
+<body class="splash-active">
+    <div class="akuaba-splash" data-akuaba-splash role="status" aria-label="AkuaBa STEM Girls">
+        <img class="akuaba-splash-artwork" src="{{ asset('images/akuaba-logo.png') }}" alt="AkuaBa STEM Girls - Our heritage. Our STEM future." width="850" height="850">
+    </div>
     @php
         $carouselSlides = $slides->map(fn ($slide) => [
                 'type' => $slide->media_type,
@@ -246,6 +249,38 @@
     </main>
     <footer class="site-footer"><div class="footer-identity"><a class="brand footer-brand" href="#top" aria-label="AkuaBa STEM Girls home"><span class="brand-icon"><img src="{{ asset('images/akuaba-logo.png') }}" alt=""></span><span class="brand-name">AkuaBa<small>STEM Girls</small></span></a><p>Our heritage. Our STEM future.</p></div><div class="footer-links"><a href="{{ route('information.show', 'about') }}">About AkuaBa</a><a href="{{ route('information.show', 'founder') }}">Our founder</a><a href="{{ route('information.show', 'mission') }}">Our mission</a><a href="{{ route('information.show', 'programs') }}">Programs</a><a href="{{ route('information.show', 'impact') }}">Our impact</a><a href="{{ route('information.show', 'support') }}">Donate</a><a href="{{ route('outreach.signup') }}">Email updates</a><a href="tel:0207495972">Call AkuaBa</a><a href="https://www.linkedin.com/search/results/all/?keywords=AkuaBa%20STEM%20Girls%20Outreach" target="_blank" rel="noopener noreferrer">LinkedIn &#8599;</a></div><span class="copyright">&copy; {{ date('Y') }} AkuaBa STEM Girls</span></footer>
     <script>
+        (() => {
+            const splash = document.querySelector('[data-akuaba-splash]');
+            const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+            let seenInSession = false;
+
+            try {
+                seenInSession = sessionStorage.getItem('akuaba-splash-seen') === 'true';
+            } catch (error) {
+                seenInSession = false;
+            }
+
+            const dismissSplash = () => {
+                if (splash.classList.contains('is-leaving')) return;
+                splash.classList.add('is-leaving');
+                document.body.classList.remove('splash-active');
+                window.setTimeout(() => splash.remove(), reducedMotion ? 20 : 500);
+            };
+
+            if (seenInSession || reducedMotion) {
+                splash.remove();
+                document.body.classList.remove('splash-active');
+            } else {
+                try {
+                    sessionStorage.setItem('akuaba-splash-seen', 'true');
+                } catch (error) {
+                    // The splash can still run when session storage is unavailable.
+                }
+
+                window.setTimeout(dismissSplash, 1600);
+            }
+        })();
+
         document.querySelectorAll('[data-carousel]').forEach((carousel) => {
             const slides = Array.from(carousel.querySelectorAll('.carousel-slide'));
             if (slides.length < 2) return;
