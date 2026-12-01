@@ -7,13 +7,14 @@ use App\Mail\OutreachUpdateMail;
 use App\Models\OutreachSubscriber;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\URL;
 
 class AdminOutreachBroadcastController extends Controller
 {
     public function store(SendOutreachBroadcastRequest $request): RedirectResponse
     {
         $data = $request->validated();
-        $recipientCount = OutreachSubscriber::query()->count();
+        $recipientCount = OutreachSubscriber::query()->whereNull('unsubscribed_at')->count();
 
         if ($recipientCount === 0) {
             return back()->withErrors([
@@ -21,10 +22,18 @@ class AdminOutreachBroadcastController extends Controller
             ])->withInput();
         }
 
-        foreach (OutreachSubscriber::query()->orderBy('id')->cursor() as $subscriber) {
+        foreach (OutreachSubscriber::query()
+            ->whereNull('unsubscribed_at')
+            ->orderBy('id')
+            ->cursor() as $subscriber) {
+            $unsubscribeUrl = URL::signedRoute('outreach.unsubscribe', [
+                'subscriber' => $subscriber->getKey(),
+            ]);
+
             Mail::to($subscriber->email)->queue(new OutreachUpdateMail(
                 $data['subject'],
                 $data['body'],
+                $unsubscribeUrl,
             ));
         }
 

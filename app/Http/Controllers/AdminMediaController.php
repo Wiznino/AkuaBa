@@ -22,7 +22,10 @@ class AdminMediaController extends Controller
             'items' => MediaItem::orderBy('sort_order')->orderByDesc('created_at')->get(),
             'publishedCount' => MediaItem::published()->count(),
             'fundraisingProgress' => FundraisingProgress::query()->find(1),
-            'subscribers' => OutreachSubscriber::query()->orderByDesc('created_at')->paginate(25),
+            'subscribers' => OutreachSubscriber::query()
+                ->whereNull('unsubscribed_at')
+                ->orderByDesc('created_at')
+                ->paginate(25),
             'volunteers' => VolunteerRegistration::query()
                 ->orderByDesc('created_at')
                 ->orderByDesc('id')

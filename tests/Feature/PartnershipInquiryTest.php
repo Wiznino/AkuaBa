@@ -111,7 +111,7 @@ class PartnershipInquiryTest extends TestCase
         $this->assertDatabaseHas('partnership_inquiries', ['id' => $inquiry->id]);
     }
 
-    public function test_submitting_again_updates_the_inquiry_for_the_same_email(): void
+    public function test_submitting_again_with_the_same_email_is_rejected_without_overwriting_the_inquiry(): void
     {
         $inquiry = PartnershipInquiry::create([
             'organization' => 'Accra Community School',
@@ -122,23 +122,25 @@ class PartnershipInquiryTest extends TestCase
             'consented_at' => now(),
         ]);
 
-        $response = $this->post(route('partnership-inquiries.store'), [
-            'organization' => 'Accra STEM Academy',
-            'contact_name' => 'Ama Mensah',
-            'email' => 'AMA@example.com',
-            'phone' => '020 333 4444',
-            'proposal' => 'Updated proposal.',
-            'consent' => '1',
-        ]);
+        $response = $this->from(route('information.show', 'partner'))
+            ->post(route('partnership-inquiries.store'), [
+                'organization' => 'Accra STEM Academy',
+                'contact_name' => 'Ama Mensah',
+                'email' => 'AMA@example.com',
+                'phone' => '020 333 4444',
+                'proposal' => 'Updated proposal.',
+                'consent' => '1',
+            ]);
 
-        $response->assertRedirect(route('information.show', 'partner'));
+        $response->assertRedirect(route('information.show', 'partner'))
+            ->assertSessionHasErrors('email');
         $this->assertDatabaseCount('partnership_inquiries', 1);
         $this->assertDatabaseHas('partnership_inquiries', [
             'id' => $inquiry->id,
-            'organization' => 'Accra STEM Academy',
+            'organization' => 'Accra Community School',
             'email' => 'ama@example.com',
-            'phone' => '020 333 4444',
-            'proposal' => 'Updated proposal.',
+            'phone' => '020 111 2222',
+            'proposal' => 'Initial proposal.',
         ]);
     }
 

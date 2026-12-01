@@ -11,4 +11,11 @@ class OutreachSubscriber extends Model
         'last_name',
         'email',
     ];
+
+    protected function casts(): array
+    {
+        return [
+            'unsubscribed_at' => 'datetime',
+        ];
+    }
 }

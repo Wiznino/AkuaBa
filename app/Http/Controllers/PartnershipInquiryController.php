@@ -12,16 +12,14 @@ class PartnershipInquiryController extends Controller
     {
         $data = $request->validated();
 
-        PartnershipInquiry::updateOrCreate(
-            ['email' => $data['email']],
-            [
-                'organization' => $data['organization'],
-                'contact_name' => $data['contact_name'],
-                'phone' => $data['phone'],
-                'proposal' => $data['proposal'],
-                'consented_at' => now(),
-            ],
-        );
+        PartnershipInquiry::create([
+            'organization' => $data['organization'],
+            'contact_name' => $data['contact_name'],
+            'email' => $data['email'],
+            'phone' => $data['phone'],
+            'proposal' => $data['proposal'],
+            'consented_at' => now(),
+        ]);
 
         return redirect()
             ->route('information.show', 'partner')

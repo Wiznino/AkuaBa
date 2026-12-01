@@ -28,6 +28,12 @@ class AdminOutreachBroadcastTest extends TestCase
             'last_name' => 'Owusu',
             'email' => 'kojo@example.com',
         ]);
+        $unsubscribed = OutreachSubscriber::create([
+            'first_name' => 'Esi',
+            'last_name' => 'Boateng',
+            'email' => 'esi@example.com',
+        ]);
+        $unsubscribed->forceFill(['unsubscribed_at' => now()])->save();
 
         Mail::fake();
 
@@ -44,7 +50,9 @@ class AdminOutreachBroadcastTest extends TestCase
             && $mail->body === 'Join us for our next workshop.');
         Mail::assertQueued(OutreachUpdateMail::class, fn (OutreachUpdateMail $mail): bool => $mail->hasTo('kojo@example.com')
             && $mail->emailSubject === 'Upcoming STEM outreach'
-            && $mail->body === 'Join us for our next workshop.');
+            && $mail->body === 'Join us for our next workshop.'
+            && $mail->unsubscribeUrl !== null);
+        Mail::assertNotQueued(OutreachUpdateMail::class, fn (OutreachUpdateMail $mail): bool => $mail->hasTo('esi@example.com'));
     }
 
     public function test_guests_cannot_send_outreach_broadcasts(): void
@@ -73,16 +81,42 @@ class AdminOutreachBroadcastTest extends TestCase
         Mail::assertNothingOutgoing();
     }
 
+    public function test_admin_subscriber_list_excludes_unsubscribed_contacts(): void
+    {
+        $admin = User::factory()->create();
+        $admin->forceFill(['is_admin' => true])->save();
+
+        OutreachSubscriber::create([
+            'first_name' => 'Ama',
+            'last_name' => 'Mensah',
+            'email' => 'ama@example.com',
+        ]);
+        $unsubscribed = OutreachSubscriber::create([
+            'first_name' => 'Esi',
+            'last_name' => 'Boateng',
+            'email' => 'esi@example.com',
+        ]);
+        $unsubscribed->forceFill(['unsubscribed_at' => now()])->save();
+
+        $this->actingAs($admin)->get(route('admin.dashboard'))
+            ->assertOk()
+            ->assertSee('ama@example.com')
+            ->assertDontSee('esi@example.com');
+    }
+
     public function test_broadcast_email_content_escapes_html(): void
     {
         $mail = new OutreachUpdateMail(
             'Update <script>alert(1)</script>',
             'Hello <script>alert(1)</script>',
+            'https://example.test/outreach/unsubscribe/1?signature=test',
         );
 
         $rendered = $mail->render();
 
         $this->assertStringContainsString('&lt;script&gt;', $rendered);
         $this->assertStringNotContainsString('<script>', $rendered);
+        $this->assertStringContainsString('Unsubscribe from future updates', $rendered);
+        $this->assertStringContainsString('https://example.test/outreach/unsubscribe/1?signature=test', html_entity_decode($rendered));
     }
 }
